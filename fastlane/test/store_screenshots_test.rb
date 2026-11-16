@@ -70,6 +70,20 @@ class StoreScreenshotsTest < Minitest::Test
     assert_raises(RuntimeError) { StoreRelease::Screenshots.new(@project, "ios") }
   end
 
+  def test_duo_configuration_selects_only_its_device_slot
+    config = { "source_root" => "duo-assets", "ios" => { "iphone-duo" => "APP_IPHONE_DUO" } }
+    @project.define_singleton_method(:read_json) do |path|
+      raise "Unexpected config #{path}" unless path == "fastlane/screenshots-duo.json"
+      config
+    end
+    png(File.join(@root, "duo-assets/zh-CN/app-store/iphone-duo/01-crop.png"), 1398, 2034, 1)
+    png(File.join(@root, "duo-assets/zh-CN/app-store/iphone-duo/02-compare.png"), 2853, 2007, 2)
+    images = selection("ios", config_path: "fastlane/screenshots-duo.json").prepare!
+    assert_equal ["APP_IPHONE_DUO"], images.groups.map { |group| group[:slot] }
+    assert_equal 2, images.groups.first[:files].size
+    assert_equal ["APP_IPHONE_DUO"], Deliver::Loader.load_app_screenshots(images.path, false).map(&:display_type).uniq
+  end
+
   def test_icon_stages_six_locales_without_needing_screenshots
     FileUtils.rm_rf(@source)
     png(File.join(@root, "assets/shared-icons/google-play-512.png"), 512, 512, 4, alpha: true)

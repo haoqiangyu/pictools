@@ -1,0 +1,80 @@
+{
+  "verified_at": "2026-11-15T17:55:05Z",
+  "apple": {
+    "version": "1.2.1",
+    "state": "PREPARE_FOR_SUBMISSION",
+    "release_type": "MANUAL",
+    "build": "5",
+    "names": {
+      "zh-Hans": "Pictools: 图片工具箱",
+      "es-ES": "Pictools: Kit de imágenes",
+      "de-DE": "Pictools: Bild-Werkzeugkasten",
+      "zh-Hant": "Pictools: 圖片工具箱",
+      "en-US": "Pictools: Photo Toolbox",
+      "fr-FR": "Pictools: boîte à outils photo"
+    },
+    "notes": {
+      "zh-Hant": "改善裁切手勢：邊緣拖曳更易操作，鎖定比例時保持準確，支援雙指縮放選取範圍。修正展開精確裁切後切換尺寸模式可能出現的灰色畫面。完善 iPhone Duo 的摺疊區域與安全區域適配。應用程式名稱統一更正為 Pictools。",
+      "es-ES": "Mejoras en los gestos de recorte: bordes más fáciles de arrastrar, proporciones bloqueadas precisas y ajuste de la selección con dos dedos. Corregida la pantalla gris al cambiar de modo tras abrir los controles de recorte preciso. Mejor adaptación al pliegue y las áreas seguras del iPhone Duo. Nombre corregido a Pictools.",
+      "en-US": "Improved crop gestures with easier edge dragging, accurate locked aspect ratios and pinch-to-resize selections. Fixed a gray screen that could appear when switching to resize after expanding precise crop controls. Improved fold and safe-area support for iPhone Duo. Corrected the app name to Pictools.",
+      "de-DE": "Verbesserte Zuschneidegesten: leichter ziehbare Ränder, genaue feste Seitenverhältnisse und Auswahlgröße per Zweifingergeste. Grauen Bildschirm beim Moduswechsel nach Öffnen der präzisen Zuschnittsteuerung behoben. Bessere Unterstützung für Falz und sichere Bereiche auf dem iPhone Duo. App-Name zu Pictools korrigiert.",
+      "zh-Hans": "改进裁剪手势：边缘拖动更易操作，锁定比例时保持准确，支持双指缩放选区。修复展开精确裁剪后切换尺寸模式可能出现的灰屏。完善 iPhone Duo 的折叠区域与安全区适配。应用名称统一更正为 Pictools。",
+      "fr-FR": "Gestes de recadrage améliorés : bords plus faciles à déplacer, proportions verrouillées précises et sélection redimensionnable par pincement. Correction de l’écran gris lors du changement de mode après ouverture des réglages précis. Meilleure prise en charge du pli et des zones de sécurité sur iPhone Duo. Nom corrigé en Pictools."
+    }
+  },
+  "google": {
+    "production": {
+      "releases": [
+        {
+          "name": "1.2.1",
+          "release_notes": [
+            {
+              "language": "zh-CN",
+              "text": "改进裁剪手势：边缘拖动更易操作，锁定比例时保持准确，支持双指缩放选区。修复展开精确裁剪后切换尺寸模式可能出现的灰屏。完善 iPhone Duo 的折叠区域与安全区适配。应用名称统一更正为 Pictools。"
+            },
+            {
+              "language": "zh-TW",
+              "text": "改善裁切手勢：邊緣拖曳更易操作，鎖定比例時保持準確，支援雙指縮放選取範圍。修正展開精確裁切後切換尺寸模式可能出現的灰色畫面。完善 iPhone Duo 的摺疊區域與安全區域適配。應用程式名稱統一更正為 Pictools。"
+            },
+            {
+              "language": "en-US",
+              "text": "Improved crop gestures with easier edge dragging, accurate locked aspect ratios and pinch-to-resize selections. Fixed a gray screen that could appear when switching to resize after expanding precise crop controls. Improved fold and safe-area support for iPhone Duo. Corrected the app name to Pictools."
+            },
+            {
+              "language": "es-ES",
+              "text": "Mejoras en los gestos de recorte: bordes más fáciles de arrastrar, proporciones bloqueadas precisas y ajuste de la selección con dos dedos. Corregida la pantalla gris al cambiar de modo tras abrir los controles de recorte preciso. Mejor adaptación al pliegue y las áreas seguras del iPhone Duo. Nombre corregido a Pictools."
+            },
+            {
+              "language": "fr-FR",
+              "text": "Gestes de recadrage améliorés : bords plus faciles à déplacer, proportions verrouillées précises et sélection redimensionnable par pincement. Correction de l’écran gris lors du changement de mode après ouverture des réglages précis. Meilleure prise en charge du pli et des zones de sécurité sur iPhone Duo. Nom corrigé en Pictools."
+            },
+            {
+              "language": "de-DE",
+              "text": "Verbesserte Zuschneidegesten: leichter ziehbare Ränder, genaue feste Seitenverhältnisse und Auswahlgröße per Zweifingergeste. Grauen Bildschirm beim Moduswechsel nach Öffnen der präzisen Zuschnittsteuerung behoben. Bessere Unterstützung für Falz und sichere Bereiche auf dem iPhone Duo. App-Name zu Pictools korrigiert."
+            }
+          ],
+          "status": "draft",
+          "version_codes": [
+            "5"
+          ]
+        },
+        {
+          "name": "2 (1.0.1)",
+          "status": "completed",
+          "version_codes": [
+            "2"
+          ]
+        }
+      ],
+      "track": "production"
+    },
+    "names": {
+      "zh-CN": "Pictools: 图片工具箱",
+      "de-DE": "Pictools: Bild-Werkzeugkasten",
+      "fr-FR": "Pictools: boîte à outils photo",
+      "zh-TW": "Pictools: 圖片工具箱",
+      "en-US": "Pictools: Photo Toolbox",
+      "es-ES": "Pictools: Kit de imágenes"
+    }
+  }
+}

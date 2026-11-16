@@ -177,7 +177,12 @@ Future<void> capture(WidgetTester t, String name, {bool settle = true}) async {
       pixelRatio: name == 'landscape-crop' ? 2 : 1,
     );
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    final dir = Directory('design-system/qa/flutter');
+    final dir = Directory(
+      const String.fromEnvironment(
+        'STUDIO_CAPTURE_DIR',
+        defaultValue: 'design-system/qa/flutter',
+      ),
+    );
     await dir.create(recursive: true);
     await File(
       '${dir.path}/$name.png',
@@ -386,6 +391,63 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
   }
+  testWidgets('crop controls survive scrolling, expansion and mode changes', (
+    t,
+  ) async {
+    final r = Rig();
+    addTearDown(r.dispose);
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(320, 568);
+    addTearDown(t.view.reset);
+    await r.seed(t, fixture);
+    await t.pumpWidget(
+      r.build(const ImageAdjustScreen(), size: const Size(320, 568)),
+    );
+    await t.pumpAndSettle();
+    final tile = find.byType(ExpansionTile);
+    await t.ensureVisible(tile);
+    await t.tap(tile);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    for (final ratio in AspectRatioPreset.values) {
+      r.adjust.setAspectRatio(ratio);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull, reason: ratio.name);
+    }
+    for (var i = 0; i < 3; i++) {
+      r.adjust.setMode(AdjustMode.resize);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      r.adjust.setMode(AdjustMode.crop);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    }
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets('comparison survives a temporarily collapsed preview', (t) async {
+    final r = Rig();
+    addTearDown(r.dispose);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await r.seed(t, fixture);
+    for (final size in [
+      const Size(390, 844),
+      const Size(390, 130),
+      const Size(390, 844),
+    ]) {
+      t.view.physicalSize = size;
+      await t.pumpWidget(
+        r.build(
+          const ImageCompareScreen(),
+          size: size,
+          padding: EdgeInsets.zero,
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    }
+    await t.pumpWidget(const SizedBox());
+  });
   for (final size in [const Size(390, 844), const Size(951, 669)]) {
     testWidgets('import source visual layout $size', (t) async {
       final r = Rig();

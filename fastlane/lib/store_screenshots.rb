@@ -63,12 +63,12 @@ module StoreRelease
     include ImageValidation
     attr_reader :project, :platform, :locales, :groups, :graphics, :path
 
-    def initialize(project, platform, locales: nil, include_graphics: false)
+    def initialize(project, platform, locales: nil, include_graphics: false, config_path: "fastlane/screenshots.json")
       @project, @platform = project, platform
       raise "Unknown screenshot platform: #{platform}" unless %w[ios android].include?(platform)
       @locales = StoreRelease.asset_locales(locales)
       raise "include_graphics is only supported for Google Play" if include_graphics && platform != "android"
-      config = project.read_json("fastlane/screenshots.json")
+      config = project.read_json(config_path)
       source = File.expand_path(config.fetch("source_root"), project.root)
       slots = config.fetch(platform)
       raise "Configure at least one screenshot device group" if slots.empty?

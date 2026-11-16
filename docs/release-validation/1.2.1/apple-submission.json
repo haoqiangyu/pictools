@@ -1,0 +1,13 @@
+{
+  "version": "1.2.1",
+  "state": "WAITING_FOR_REVIEW",
+  "build": "5",
+  "processing": "VALID",
+  "release_type": "MANUAL",
+  "uses_non_exempt_encryption": false,
+  "review_contact_complete": true,
+  "demo_account_required": false,
+  "verified_at": "2026-11-16T02:17:07.596571+08:00",
+  "duo_screenshot_count": 48,
+  "duo_locales": 6
+}

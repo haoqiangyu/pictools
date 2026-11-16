@@ -1,5 +1,6 @@
 require_relative "lib/store_release"
 require_relative "lib/store_screenshots"
+require "bundler"
 
 ENV["FASTLANE_SKIP_UPDATE_CHECK"] = "1"
 ENV["FASTLANE_HIDE_CHANGELOG"] = "1"
@@ -48,9 +49,13 @@ def compile_flutter(project, platform)
     previous.each { |path| FileUtils.mv(path, backup) }
   end
   started = Time.now
-  Dir.chdir(project.root) do
-    sh(ENV.fetch("FLUTTER_BIN", "flutter"), "pub", "get")
-    sh(*project.build_command(platform))
+  # Flutter invokes the separately installed CocoaPods. Do not force it into
+  # Fastlane's Ruby bundle, which intentionally does not contain CocoaPods.
+  Bundler.with_unbundled_env do
+    Dir.chdir(project.root) do
+      sh(ENV.fetch("FLUTTER_BIN", "flutter"), "pub", "get")
+      sh(*project.build_command(platform))
+    end
   end
   files = Dir.glob(File.join(project.root, pattern)).select { |path| File.mtime(path) >= started }
   UI.user_error!("Expected one freshly built #{platform} artifact; found #{files.length}. Check signing/export logs.") unless files.length == 1
@@ -90,7 +95,8 @@ end
 def prepare_screenshots(project, platform, options)
   selection = StoreRelease::Screenshots.new(
     project, platform, locales: options[:locales],
-    include_graphics: StoreRelease.boolean(options[:include_graphics])
+    include_graphics: StoreRelease.boolean(options[:include_graphics]),
+    config_path: options[:config] || "fastlane/screenshots.json"
   ).prepare!
   count = selection.groups.sum { |group| group[:files].length }
   UI.message("#{platform}: #{count} screenshots in #{selection.groups.length} language/device groups, #{selection.graphics.length} graphics")

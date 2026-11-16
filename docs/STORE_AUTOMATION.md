@@ -43,6 +43,19 @@ bundle exec fastlane android stage_binary dry_run:true
 | Google 截图、宣传图或商店图标 | 执行 `bundle exec fastlane android screenshots`；需要宣传图/图标时加 `include_graphics:true`，只改图标则用 `android icon` |
 | 联系网址、版权等后台配置 | 无变化时保留后台现值；普通发布无需修改 |
 
+### iPhone Duo 截图
+
+Duo 素材使用独立配置，只更新 `APP_IPHONE_DUO`，保留普通 iPhone、iPad 和其它设备的截图：
+
+```bash
+bundle exec fastlane ios screenshots config:fastlane/screenshots-duo.json dry_run:true
+bundle exec fastlane ios screenshots config:fastlane/screenshots-duo.json
+```
+
+2026-11-16 的六语言素材位于 `docs/store-assets/2026-11-16/`，每种语言 8 张，来自 iPhone Duo 原生模拟器外屏。`config` 参数仅决定本次截图来源与设备栏位，不改变商店文字或版本审核状态。
+
+Google `stage_binary` 建立的正式渠道草稿不会直接进入发布概览的待送审列表。手动提审时，需在正式版本草稿点击“下一步”，完成“预览并确认”后“保存”，才会出现在发布概览；不要把草稿已上传描述成发布概览已就绪。[Google 发布版本说明](https://support.google.com/googleplay/android-developer/answer/9859348?hl=zh-Hans)
+
 上传后若仅 iOS 版本关联失败，或已通过其他方式上传同一构建，不要重传，执行：
 
 ```bash
@@ -100,7 +113,7 @@ open build/store/preview.html
 
 各语言 JSON 中的字段：
 
-iOS 的 `name` 和 Google Play 的 `title` 按用户指定统一使用 **Pictoos: 图片工具箱** 及对应语言的“图片工具箱”名称；品牌拼写为 `Pictoos`。功能卖点放在副标题、描述和关键词中，后续优化不要自行替换产品名称。六语言具体名称以 `fastlane/metadata/*.json` 为准，两个平台的名称保持一致。
+iOS 的 `name` 和 Google Play 的 `title` 按用户 2026-11-16 的更正统一使用 **Pictools: 图片工具箱** 及对应语言名称；品牌拼写为 `Pictools`。英文使用用户选定的 **Pictools: Photo Toolbox**（Apple 已拒绝被其他账号占用的 Image Toolbox 全名）。功能卖点放在副标题、描述和关键词中，后续优化不要自行替换产品名称。六语言具体名称以 `fastlane/metadata/*.json` 为准，两个平台的名称保持一致。
 
 | 平台 | 字段 | 上限 / 行为 |
 | --- | --- | --- |

@@ -1,0 +1,9 @@
+{
+  "time": "2026-11-15T17:17:30Z",
+  "version": "1.2.1",
+  "build": "4",
+  "version_id": "78cbb8b6-f978-4774-a7d6-09bec908a6de",
+  "state": "PREPARE_FOR_SUBMISSION",
+  "release_type": "MANUAL",
+  "ipa_sha256": "b18ea71dadb97621788dc77910dcacf9d34e429606ae8360d1a46c40589e0df1"
+}

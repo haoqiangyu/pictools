@@ -1,0 +1,44 @@
+{
+  "udid": "1E337F82-5AD2-4552-AC5A-B5247C89EEBC",
+  "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4",
+  "build": "24B91016s",
+  "native_regression": "passed",
+  "window_points": [
+    466,
+    678
+  ],
+  "regions_supported": true,
+  "divisions": [],
+  "safe_insets_ltrb": [
+    0,
+    0,
+    84,
+    34
+  ],
+  "scope": "Default native simulator pose; other fold/rotation geometries covered by widget fixtures.",
+  "capture": {
+    "platform": "ios",
+    "locale": "zh-CN",
+    "width": 1398.0,
+    "height": 2034.0,
+    "pixelRatio": 3.0,
+    "timestamp": "2026-11-15T17:59:59.925185Z"
+  },
+  "capture_states": [
+    "home",
+    "crop",
+    "resize",
+    "compare",
+    "enhance",
+    "batch",
+    "export",
+    "dark",
+    "import"
+  ],
+  "capture_test": "passed",
+  "visually_reviewed": [
+    "crop",
+    "resize",
+    "export"
+  ]
+}

@@ -204,6 +204,9 @@ class _ImageAdjustScreenState extends State<ImageAdjustScreen> {
                       ),
                       const SizedBox(height: 8),
                       ExpansionTile(
+                        // Expansion state is a bool; it must not share the
+                        // inspector's PageStorage entry with scroll offsets.
+                        key: const PageStorageKey('crop-precision'),
                         tilePadding: EdgeInsets.zero,
                         childrenPadding: const EdgeInsets.only(bottom: 12),
                         title: Text(

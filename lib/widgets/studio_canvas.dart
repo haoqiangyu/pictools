@@ -277,7 +277,7 @@ class _StudioCanvasState extends State<StudioCanvas> {
                   ),
                 ),
               ),
-              if (!compact)
+              if (!compact && widget.crop == null)
                 TextButton.icon(
                   onPressed: () => _transform.value = Matrix4.identity(),
                   icon: const Icon(Icons.fit_screen, size: 18),

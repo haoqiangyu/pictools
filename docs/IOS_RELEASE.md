@@ -7,6 +7,7 @@
 - Bundle ID：`com.annuo.pictools`
 - 最低系统版本：iOS 15.0
 - 支持设备：iPhone 和 iPad
+- 构建要求：Xcode 27.1 或更新版本（本次环境为 27.2）；iPhone Duo 的分隔区域与系统遮挡通过原生 reserved-regions API 传入 Flutter，运行时仍兼容 iOS 15+。
 - 版本号由根目录 `pubspec.yaml` 的 `version` 字段提供。
 - 图片编解码、裁剪缩放和亮度增强通过应用内置的 Rust 静态库执行。
 - 主体抠图与多窗口仅在桌面端提供，iOS 不包含 ONNX Runtime 或抠图模型下载功能。

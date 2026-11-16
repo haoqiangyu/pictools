@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:pictools/models/aspect_ratio.dart';
+import 'package:pictools/widgets/crop_overlay.dart';
 import 'package:pictools/services/photo_library_service.dart';
 import 'package:pictools/layout/foldable_environment.dart';
 import 'package:pictools/screens/image_adjust_screen.dart';
@@ -91,18 +95,60 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('裁剪与尺寸').first);
     await tester.pumpAndSettle();
-    expect(find.text('导出图片'), findsOneWidget);
-    await tester.tap(find.text('导出图片'));
+    // Compact Duo panes expose the same action as an icon with a tooltip.
+    Finder exportAction() => find.text('导出图片').evaluate().isNotEmpty
+        ? find.text('导出图片')
+        : find.byTooltip('导出图片');
+    expect(exportAction(), findsOneWidget);
+    final adjust = tester
+        .element(find.byType(ImageAdjustScreen))
+        .read<ImageAdjustProvider>();
+    adjust.setAspectRatio(AspectRatioPreset.square);
+    await tester.pumpAndSettle();
+    final cropBounds = tester.getRect(find.byType(CropOverlay));
+    final crop = adjust.cropRect;
+    await tester.dragFrom(
+      cropBounds.topLeft +
+          Offset(
+            crop.left * cropBounds.width + 4,
+            crop.top * cropBounds.height + 4,
+          ),
+      const Offset(30, 30),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      adjust.cropRect.width * 128 / (adjust.cropRect.height * 96),
+      closeTo(1, .0001),
+    );
+    final precise = find.byType(ExpansionTile);
+    await tester.ensureVisible(precise);
+    await tester.tap(precise);
+    await tester.pumpAndSettle();
+    final resize = find.widgetWithText(TextButton, '尺寸');
+    await tester.ensureVisible(resize);
+    await tester.tap(resize);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('output-width')), findsOneWidget);
+    await tester.tap(exportAction());
     await tester.pumpAndSettle();
     expect(find.text('保存到文件'), findsOneWidget);
     await tester.tap(find.byTooltip('关闭'));
     await tester.pumpAndSettle();
-    expect(find.text('导出图片'), findsOneWidget);
+    expect(exportAction(), findsOneWidget);
     // Geometry is supplied by the actual iOS Flutter view, not a device fixture.
     final geometry = FoldableEnvironment.of(
       tester.element(find.byType(ImageAdjustScreen)),
     );
-    expect(geometry.windowSize.width, greaterThan(0));
-    expect(geometry.windowSize.height, greaterThan(0));
+    if (Platform.isIOS) {
+      expect(geometry.windowSize.width, greaterThan(0));
+      expect(geometry.windowSize.height, greaterThan(0));
+      if (const bool.fromEnvironment('REQUIRE_DUO_REGIONS')) {
+        expect(geometry.regionsSupported, isTrue);
+      }
+      debugPrint(
+        'NATIVE_GEOMETRY size=${geometry.windowSize} regions=${geometry.regionsSupported} divisions=${geometry.divisions} safe=${geometry.safeInsets}',
+      );
+    }
   });
 }

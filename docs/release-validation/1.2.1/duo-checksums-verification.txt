@@ -1,0 +1,7 @@
+zh-Hant: 8 COMPLETE, ordered checksums match; existing iPhone/iPad preserved
+es-ES: 8 COMPLETE, ordered checksums match; existing iPhone/iPad preserved
+en-US: 8 COMPLETE, ordered checksums match; existing iPhone/iPad preserved
+de-DE: 8 COMPLETE, ordered checksums match; existing iPhone/iPad preserved
+zh-Hans: 8 COMPLETE, ordered checksums match; existing iPhone/iPad preserved
+fr-FR: 8 COMPLETE, ordered checksums match; existing iPhone/iPad preserved
+PASS: 48 Duo screenshots verified from App Store Connect.

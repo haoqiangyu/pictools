@@ -85,5 +85,12 @@ __pycache__/
 /fastlane/README.md
 *.p8
 
-# Reproducible store screenshot export archives; keep source assets in Git
-/docs/store-assets/**/*.zip
+# Generated store screenshots and compositions; keep these assets locally
+/docs/store-assets/
+
+# Generated visual QA captures
+/design-system/qa/**/*.png
+/design-system/qa/**/*.jpg
+/design-system/qa/**/*.jpeg
+/design-system/qa/**/*.webp
+/design-system/qa/**/native-*/

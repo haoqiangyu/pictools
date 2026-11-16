@@ -29,390 +29,316 @@ class CropOverlay extends StatefulWidget {
 }
 
 class _CropOverlayState extends State<CropOverlay> {
-  Rect? _dragStartRect;
-  Offset? _dragStartPosition;
-  _HandlePosition? _activeHandle;
+  Rect? _startRect;
+  Offset? _firstDown, _startFocal;
+  _HandlePosition? _handle;
+  Size? _gestureSize;
+  int _pointerCount = 0;
+  double _startScale = 1;
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final viewSize = Size(constraints.maxWidth, constraints.maxHeight);
-        final cropRectPixels = _normalizedToPixels(widget.cropRect, viewSize);
-
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // 半透明遮罩
-            ..._buildMaskRegions(viewSize, cropRectPixels),
-
-            // 裁剪区域边框
-            Positioned.fromRect(
-              rect: cropRectPixels,
-              child: GestureDetector(
-                onPanStart: (details) => _onPanStart(details, null, viewSize),
-                onPanUpdate: (details) => _onPanUpdate(details, viewSize),
-                onPanEnd: (_) => _onPanEnd(),
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.move,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: _buildGridLines(),
-                  ),
-                ),
-              ),
-            ),
-
-            // 拖拽控制柄
-            ..._buildHandles(cropRectPixels, viewSize),
-          ],
-        );
-      },
-    );
-  }
-
-  List<Widget> _buildMaskRegions(Size viewSize, Rect cropRect) {
-    const maskColor = Color(0xAA000000);
-    return [
-      // 上方遮罩
-      Positioned(
-        left: 0,
-        top: 0,
-        right: 0,
-        height: cropRect.top,
-        child: Container(color: maskColor),
-      ),
-      // 下方遮罩
-      Positioned(
-        left: 0,
-        top: cropRect.bottom,
-        right: 0,
-        bottom: 0,
-        child: Container(color: maskColor),
-      ),
-      // 左侧遮罩
-      Positioned(
-        left: 0,
-        top: cropRect.top,
-        width: cropRect.left,
-        height: cropRect.height,
-        child: Container(color: maskColor),
-      ),
-      // 右侧遮罩
-      Positioned(
-        left: cropRect.right,
-        top: cropRect.top,
-        right: 0,
-        height: cropRect.height,
-        child: Container(color: maskColor),
-      ),
-    ];
-  }
-
-  Widget _buildGridLines() {
-    return CustomPaint(painter: _GridPainter(), size: Size.infinite);
-  }
-
-  List<Widget> _buildHandles(Rect cropRect, Size viewSize) {
-    const visualSize = 14.0;
-    const touchTargetSize = 48.0;
-    final handles = <Widget>[];
-
-    // 有锁定比例时只显示四个角
-    final positions = widget.aspectRatio != null
-        ? {
-            _HandlePosition.topLeft: cropRect.topLeft,
-            _HandlePosition.topRight: cropRect.topRight,
-            _HandlePosition.bottomLeft: cropRect.bottomLeft,
-            _HandlePosition.bottomRight: cropRect.bottomRight,
-          }
-        : {
-            _HandlePosition.top: Offset(cropRect.center.dx, cropRect.top),
-            _HandlePosition.bottom: Offset(cropRect.center.dx, cropRect.bottom),
-            _HandlePosition.left: Offset(cropRect.left, cropRect.center.dy),
-            _HandlePosition.right: Offset(cropRect.right, cropRect.center.dy),
-            // Corners come last so they win hit testing where targets overlap.
-            _HandlePosition.topLeft: cropRect.topLeft,
-            _HandlePosition.topRight: cropRect.topRight,
-            _HandlePosition.bottomLeft: cropRect.bottomLeft,
-            _HandlePosition.bottomRight: cropRect.bottomRight,
-          };
-
-    for (final entry in positions.entries) {
-      final pos = entry.key;
-      final offset = entry.value;
-      final targetLeft = (offset.dx - touchTargetSize / 2)
-          .clamp(0.0, math.max(0.0, viewSize.width - touchTargetSize))
-          .toDouble();
-      final targetTop = (offset.dy - touchTargetSize / 2)
-          .clamp(0.0, math.max(0.0, viewSize.height - touchTargetSize))
-          .toDouble();
-
-      handles.add(
-        Positioned(
-          left: targetLeft,
-          top: targetTop,
-          width: math.min(touchTargetSize, viewSize.width),
-          height: math.min(touchTargetSize, viewSize.height),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onPanStart: (details) => _onPanStart(details, pos, viewSize),
-            onPanUpdate: (details) => _onPanUpdate(details, viewSize),
-            onPanEnd: (_) => _onPanEnd(),
-            child: MouseRegion(
-              cursor: _getCursor(pos),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: offset.dx - targetLeft - visualSize / 2,
-                    top: offset.dy - targetTop - visualSize / 2,
-                    child: Container(
-                      width: visualSize,
-                      height: visualSize,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(
-                          color: AppTheme.accentColor,
-                          width: 1.5,
-                        ),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final size = constraints.biggest;
+      if (!size.isFinite || size.isEmpty) return const SizedBox.shrink();
+      // A fold/rotation can change the image transform mid-gesture. Cancel the
+      // gesture so old view coordinates are never applied to the new layout.
+      if (_gestureSize != null && _gestureSize != size) _end();
+      final rect = _pixels(widget.cropRect, size);
+      return Listener(
+        onPointerDown: (event) {
+          if (_pointerCount == 0) _firstDown = event.localPosition;
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onScaleStart: (details) {
+            _startRect = widget.cropRect;
+            _startFocal = details.pointerCount == 1
+                ? _firstDown ?? details.localFocalPoint
+                : details.localFocalPoint;
+            _pointerCount = details.pointerCount;
+            _startScale = 1;
+            _gestureSize = size;
+            _handle = details.pointerCount == 1 && _firstDown != null
+                ? _hitHandle(_startFocal!, rect, size)
+                : null;
+          },
+          onScaleUpdate: (details) => _update(details, size),
+          onScaleEnd: (_) => _end(),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.move,
+            child: CustomPaint(
+              painter: _CropPainter(rect, widget.aspectRatio == null),
+              size: Size.infinite,
             ),
           ),
         ),
       );
-    }
+    },
+  );
 
-    return handles;
-  }
-
-  MouseCursor _getCursor(_HandlePosition pos) {
-    switch (pos) {
-      case _HandlePosition.topLeft:
-      case _HandlePosition.bottomRight:
-        return SystemMouseCursors.resizeUpLeftDownRight;
-      case _HandlePosition.topRight:
-      case _HandlePosition.bottomLeft:
-        return SystemMouseCursors.resizeUpRightDownLeft;
-      case _HandlePosition.top:
-      case _HandlePosition.bottom:
-        return SystemMouseCursors.resizeUpDown;
-      case _HandlePosition.left:
-      case _HandlePosition.right:
-        return SystemMouseCursors.resizeLeftRight;
-    }
-  }
-
-  void _onPanStart(
-    DragStartDetails details,
-    _HandlePosition? handle,
-    Size viewSize,
-  ) {
-    _dragStartRect = widget.cropRect;
-    _dragStartPosition = details.globalPosition;
-    _activeHandle = handle;
-  }
-
-  void _onPanUpdate(DragUpdateDetails details, Size viewSize) {
-    if (_dragStartRect == null || _dragStartPosition == null) return;
-
-    final delta = details.globalPosition - _dragStartPosition!;
-    final normalizedDelta = Offset(
-      delta.dx / viewSize.width,
-      delta.dy / viewSize.height,
+  _HandlePosition? _hitHandle(Offset point, Rect rect, Size size) {
+    // Choose the nearest corner; overlapping targets never select the wrong
+    // side of a small crop. Every point along an edge is also draggable.
+    final corners =
+        {
+          _HandlePosition.topLeft: rect.topLeft,
+          _HandlePosition.topRight: rect.topRight,
+          _HandlePosition.bottomLeft: rect.bottomLeft,
+          _HandlePosition.bottomRight: rect.bottomRight,
+        }.entries.toList()..sort(
+          (a, b) => (a.value - point).distanceSquared.compareTo(
+            (b.value - point).distanceSquared,
+          ),
+        );
+    Rect target(Offset center) => Rect.fromLTWH(
+      (center.dx - 24).clamp(0.0, math.max(0.0, size.width - 48)),
+      (center.dy - 24).clamp(0.0, math.max(0.0, size.height - 48)),
+      math.min(48.0, size.width),
+      math.min(48.0, size.height),
     );
+    // Keep the complete touch target inside the image, even at a full-size
+    // crop's corners. Otherwise most of a centered target is unreachable.
+    for (final corner in corners) {
+      if (target(corner.value).contains(point)) return corner.key;
+    }
+    if (widget.aspectRatio != null) return null;
+    final edges = {
+      _HandlePosition.left: (point.dx - rect.left).abs(),
+      _HandlePosition.right: (point.dx - rect.right).abs(),
+      _HandlePosition.top: (point.dy - rect.top).abs(),
+      _HandlePosition.bottom: (point.dy - rect.bottom).abs(),
+    }.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
+    final edgeTargets = {
+      _HandlePosition.left: Rect.fromLTRB(
+        target(rect.centerLeft).left,
+        rect.top - 24,
+        target(rect.centerLeft).right,
+        rect.bottom + 24,
+      ),
+      _HandlePosition.right: Rect.fromLTRB(
+        target(rect.centerRight).left,
+        rect.top - 24,
+        target(rect.centerRight).right,
+        rect.bottom + 24,
+      ),
+      _HandlePosition.top: Rect.fromLTRB(
+        rect.left - 24,
+        target(rect.topCenter).top,
+        rect.right + 24,
+        target(rect.topCenter).bottom,
+      ),
+      _HandlePosition.bottom: Rect.fromLTRB(
+        rect.left - 24,
+        target(rect.bottomCenter).top,
+        rect.right + 24,
+        target(rect.bottomCenter).bottom,
+      ),
+    };
+    for (final edge in edges) {
+      if (edgeTargets[edge.key]!.contains(point)) return edge.key;
+    }
+    return null;
+  }
 
-    Rect newRect;
-
-    if (_activeHandle == null) {
-      // 移动整个裁剪区域
-      newRect = _dragStartRect!.translate(
-        normalizedDelta.dx,
-        normalizedDelta.dy,
+  void _update(ScaleUpdateDetails details, Size size) {
+    if (_startRect == null || _startFocal == null) return;
+    if (details.pointerCount != _pointerCount) {
+      _startRect = widget.cropRect;
+      _startFocal = details.localFocalPoint;
+      _startScale = details.scale;
+      _pointerCount = details.pointerCount;
+      // Continue with a pan when a finger is lifted, without jumping to a handle.
+      _handle = null;
+      return;
+    }
+    final start = _pixels(_startRect!, size);
+    final delta = details.localFocalPoint - _startFocal!;
+    Rect result;
+    if (_pointerCount > 1) {
+      final minimum = math.min(
+        1.0,
+        math.max(44 / start.width, 44 / start.height),
       );
-      // 限制在图片范围内
-      double left = newRect.left.clamp(0.0, 1.0 - newRect.width);
-      double top = newRect.top.clamp(0.0, 1.0 - newRect.height);
-      newRect = Rect.fromLTWH(left, top, newRect.width, newRect.height);
+      final maximum = math.min(
+        size.width / start.width,
+        size.height / start.height,
+      );
+      final scale = (details.scale / _startScale).clamp(minimum, maximum);
+      final focal = details.localFocalPoint;
+      final center = focal + (start.center - _startFocal!) * scale;
+      result = _boundedMove(
+        Rect.fromCenter(
+          center: center,
+          width: start.width * scale,
+          height: start.height * scale,
+        ),
+        size,
+      );
+    } else if (_handle == null) {
+      result = _boundedMove(start.shift(delta), size);
     } else {
-      // 调整裁剪区域大小
-      newRect = _resizeRect(normalizedDelta, viewSize);
+      result = _resize(start, delta, size, _handle!);
     }
-
-    widget.onCropRectChanged?.call(newRect);
-  }
-
-  Rect _resizeRect(Offset delta, Size viewSize) {
-    double left = _dragStartRect!.left;
-    double top = _dragStartRect!.top;
-    double right = _dragStartRect!.right;
-    double bottom = _dragStartRect!.bottom;
-
-    const minSize = 0.1;
-
-    if (widget.aspectRatio != null) {
-      // 锁定比例模式：根据拖动距离计算新尺寸
-      return _resizeWithAspectRatio(delta, viewSize);
-    }
-
-    // 自由裁剪模式
-    switch (_activeHandle!) {
-      case _HandlePosition.topLeft:
-        left += delta.dx;
-        top += delta.dy;
-      case _HandlePosition.topRight:
-        right += delta.dx;
-        top += delta.dy;
-      case _HandlePosition.bottomLeft:
-        left += delta.dx;
-        bottom += delta.dy;
-      case _HandlePosition.bottomRight:
-        right += delta.dx;
-        bottom += delta.dy;
-      case _HandlePosition.top:
-        top += delta.dy;
-      case _HandlePosition.bottom:
-        bottom += delta.dy;
-      case _HandlePosition.left:
-        left += delta.dx;
-      case _HandlePosition.right:
-        right += delta.dx;
-    }
-
-    // 确保最小尺寸
-    if (right - left < minSize) {
-      if (_activeHandle!.name.contains('left')) {
-        left = right - minSize;
-      } else {
-        right = left + minSize;
-      }
-    }
-    if (bottom - top < minSize) {
-      if (_activeHandle!.name.contains('top')) {
-        top = bottom - minSize;
-      } else {
-        bottom = top + minSize;
-      }
-    }
-
-    return Rect.fromLTRB(
-      left.clamp(0.0, 1.0),
-      top.clamp(0.0, 1.0),
-      right.clamp(0.0, 1.0),
-      bottom.clamp(0.0, 1.0),
+    widget.onCropRectChanged?.call(
+      Rect.fromLTRB(
+        result.left / size.width,
+        result.top / size.height,
+        result.right / size.width,
+        result.bottom / size.height,
+      ),
     );
   }
 
-  Rect _resizeWithAspectRatio(Offset delta, Size viewSize) {
-    final aspectRatio = widget.aspectRatio!;
-    final startRect = _dragStartRect!;
+  Rect _boundedMove(Rect rect, Size size) => Rect.fromLTWH(
+    rect.left.clamp(0.0, math.max(0.0, size.width - rect.width)),
+    rect.top.clamp(0.0, math.max(0.0, size.height - rect.height)),
+    rect.width,
+    rect.height,
+  );
 
-    // 计算拖动的主方向距离（沿对角线）
-    double dragDistance;
-
-    switch (_activeHandle!) {
-      case _HandlePosition.topLeft:
-        // 向左上拖动为扩大，向右下拖动为缩小
-        dragDistance = (-delta.dx - delta.dy) / 2;
-      case _HandlePosition.topRight:
-        // 向右上拖动为扩大，向左下拖动为缩小
-        dragDistance = (delta.dx - delta.dy) / 2;
-      case _HandlePosition.bottomLeft:
-        // 向左下拖动为扩大，向右上拖动为缩小
-        dragDistance = (-delta.dx + delta.dy) / 2;
-      case _HandlePosition.bottomRight:
-        // 向右下拖动为扩大，向左上拖动为缩小
-        dragDistance = (delta.dx + delta.dy) / 2;
-      default:
-        return startRect;
+  Rect _resize(Rect start, Offset delta, Size size, _HandlePosition handle) {
+    final left =
+        handle == _HandlePosition.left ||
+        handle == _HandlePosition.topLeft ||
+        handle == _HandlePosition.bottomLeft;
+    final right =
+        handle == _HandlePosition.right ||
+        handle == _HandlePosition.topRight ||
+        handle == _HandlePosition.bottomRight;
+    final top =
+        handle == _HandlePosition.top ||
+        handle == _HandlePosition.topLeft ||
+        handle == _HandlePosition.topRight;
+    final bottom =
+        handle == _HandlePosition.bottom ||
+        handle == _HandlePosition.bottomLeft ||
+        handle == _HandlePosition.bottomRight;
+    final minWidth = math.min(44.0, start.width);
+    final minHeight = math.min(44.0, start.height);
+    if (widget.aspectRatio == null) {
+      return Rect.fromLTRB(
+        left
+            ? (start.left + delta.dx).clamp(0.0, start.right - minWidth)
+            : start.left,
+        top
+            ? (start.top + delta.dy).clamp(0.0, start.bottom - minHeight)
+            : start.top,
+        right
+            ? (start.right + delta.dx).clamp(start.left + minWidth, size.width)
+            : start.right,
+        bottom
+            ? (start.bottom + delta.dy).clamp(
+                start.top + minHeight,
+                size.height,
+              )
+            : start.bottom,
+      );
     }
-
-    // 计算新的宽度
-    double newWidth = startRect.width + dragDistance;
-    newWidth = newWidth.clamp(0.1, 1.0);
-
-    // 根据比例计算高度
-    double newHeight = newWidth / aspectRatio;
-
-    // 确保高度也在有效范围内
-    if (newHeight > 1.0) {
-      newHeight = 1.0;
-      newWidth = newHeight * aspectRatio;
-    }
-    if (newHeight < 0.1) {
-      newHeight = 0.1;
-      newWidth = newHeight * aspectRatio;
-    }
-
-    // 根据拖动的角计算新的位置
-    double newLeft, newTop;
-
-    switch (_activeHandle!) {
-      case _HandlePosition.topLeft:
-        // 右下角固定
-        newLeft = startRect.right - newWidth;
-        newTop = startRect.bottom - newHeight;
-      case _HandlePosition.topRight:
-        // 左下角固定
-        newLeft = startRect.left;
-        newTop = startRect.bottom - newHeight;
-      case _HandlePosition.bottomLeft:
-        // 右上角固定
-        newLeft = startRect.right - newWidth;
-        newTop = startRect.top;
-      case _HandlePosition.bottomRight:
-        // 左上角固定
-        newLeft = startRect.left;
-        newTop = startRect.top;
-      default:
-        newLeft = startRect.left;
-        newTop = startRect.top;
-    }
-
-    // 边界检查
-    if (newLeft < 0) {
-      newLeft = 0;
-      newWidth = math.min(newWidth, 1.0);
-      newHeight = newWidth / aspectRatio;
-    }
-    if (newTop < 0) {
-      newTop = 0;
-      newHeight = math.min(newHeight, 1.0);
-      newWidth = newHeight * aspectRatio;
-    }
-    if (newLeft + newWidth > 1.0) {
-      newWidth = 1.0 - newLeft;
-      newHeight = newWidth / aspectRatio;
-    }
-    if (newTop + newHeight > 1.0) {
-      newHeight = 1.0 - newTop;
-      newWidth = newHeight * aspectRatio;
-    }
-
-    return Rect.fromLTWH(newLeft, newTop, newWidth, newHeight);
-  }
-
-  void _onPanEnd() {
-    _dragStartRect = null;
-    _dragStartPosition = null;
-    _activeHandle = null;
-  }
-
-  Rect _normalizedToPixels(Rect normalized, Size size) {
-    return Rect.fromLTRB(
-      normalized.left * size.width,
-      normalized.top * size.height,
-      normalized.right * size.width,
-      normalized.bottom * size.height,
+    // Work in displayed pixels, with the original image aspect accounted for.
+    // Project onto the ratio diagonal and keep the opposite corner anchored.
+    final ratio =
+        widget.aspectRatio! / widget.imageSize.aspectRatio * size.aspectRatio;
+    final anchor = Offset(
+      left ? start.right : start.left,
+      top ? start.bottom : start.top,
+    );
+    final sx = left ? -1.0 : 1.0, sy = top ? -1.0 : 1.0;
+    final width =
+        start.width +
+        (sx * delta.dx + sy * delta.dy / ratio) / (1 + 1 / (ratio * ratio));
+    final maxWidth = math.min(
+      left ? anchor.dx : size.width - anchor.dx,
+      (top ? anchor.dy : size.height - anchor.dy) * ratio,
+    );
+    final minimum = math.min(
+      maxWidth,
+      math.min(start.width, math.max(44.0, 44 * ratio)),
+    );
+    final w = width.clamp(minimum, maxWidth), h = w / ratio;
+    return Rect.fromLTWH(
+      left ? anchor.dx - w : anchor.dx,
+      top ? anchor.dy - h : anchor.dy,
+      w,
+      h,
     );
   }
+
+  void _end() {
+    _startRect = null;
+    _firstDown = null;
+    _startFocal = null;
+    _gestureSize = null;
+    _pointerCount = 0;
+    _handle = null;
+  }
+
+  Rect _pixels(Rect rect, Size size) => Rect.fromLTRB(
+    rect.left * size.width,
+    rect.top * size.height,
+    rect.right * size.width,
+    rect.bottom * size.height,
+  );
+}
+
+class _CropPainter extends CustomPainter {
+  const _CropPainter(this.rect, this.free);
+  final Rect rect;
+  final bool free;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(Offset.zero & size)
+        ..addRect(rect),
+      Paint()..color = const Color(0xAA000000),
+    );
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = Colors.white,
+    );
+    final grid = Paint()
+      ..color = Colors.white.withValues(alpha: .5)
+      ..strokeWidth = .5;
+    for (var i = 1; i < 3; i++) {
+      final x = rect.left + rect.width * i / 3;
+      final y = rect.top + rect.height * i / 3;
+      canvas.drawLine(Offset(x, rect.top), Offset(x, rect.bottom), grid);
+      canvas.drawLine(Offset(rect.left, y), Offset(rect.right, y), grid);
+    }
+    for (final point in [
+      rect.topLeft,
+      rect.topRight,
+      rect.bottomLeft,
+      rect.bottomRight,
+      if (free) ...[
+        rect.topCenter,
+        rect.bottomCenter,
+        rect.centerLeft,
+        rect.centerRight,
+      ],
+    ]) {
+      final handle = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: point, width: 14, height: 14),
+        const Radius.circular(2),
+      );
+      canvas.drawRRect(handle, Paint()..color = Colors.white);
+      canvas.drawRRect(
+        handle,
+        Paint()
+          ..color = AppTheme.accentColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CropPainter old) => rect != old.rect || free != old.free;
 }
 
 enum _HandlePosition {
@@ -430,25 +356,4 @@ enum _HandlePosition {
       this == topRight ||
       this == bottomLeft ||
       this == bottomRight;
-}
-
-/// 网格线绘制器
-class _GridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.5)
-      ..strokeWidth = 0.5;
-
-    // 三分线
-    for (int i = 1; i < 3; i++) {
-      final x = size.width * i / 3;
-      final y = size.height * i / 3;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

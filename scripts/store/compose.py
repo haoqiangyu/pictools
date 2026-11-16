@@ -41,7 +41,13 @@ LOGO = '<svg viewBox="0 0 128 128" aria-hidden="true"><path d="M31 57V36a5 5 0 0
 
 def template(width, height, source_size, platform, tablet, screen, locale):
     name, caption, note, alt, bg, fg, muted = screen
-    if tablet:
+    if width == 1398 and height == 2034:
+        # Duo's shorter outer display needs a smaller caption band so its
+        # native side controls and complete editing panel stay readable.
+        x, brand_y, brand_size = 96, 48, 42
+        title_y, title_size, note_y, note_size = 136, 90, 365, 36
+        image_top, margin, bottom = 470, 96, 66
+    elif tablet:
         x, brand_y, brand_size = 150, 83, 48
         title_y, title_size, note_y, note_size = 171, 116, 332, 45
         image_top, margin, bottom = 460, 160, 90
@@ -88,7 +94,7 @@ h1 {{font-size:{title_size}px;font-weight:600;line-height:1.16;letter-spacing:-1
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', type=pathlib.Path, default=ROOT / 'docs/store-assets/2026-11-11')
-    parser.add_argument('--pack', choices=['all','ios-phone','ios-ipad','android-phone','android-tablet'], default='all')
+    parser.add_argument('--pack', choices=['all','ios-phone','ios-ipad','ios-duo-outer','android-phone','android-tablet'], default='all')
     args = parser.parse_args()
     base = args.root.resolve()
     timestamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -96,6 +102,7 @@ def main():
     jobs = [
         ('ios-phone', 'app-store/iphone-dynamic-island-medium', 1179, 2556, 'app-store', False, 189, 102),
         ('ios-ipad', 'app-store/ipad-13', 2752, 2064, 'app-store', True, 48, 42),
+        ('ios-duo-outer', 'app-store/iphone-duo', 1398, 2034, 'app-store', False, 0, 102),
         ('android-phone', 'google-play/phone', 1080, 1920, 'google-play', False, 124, 63),
         ('android-tablet', 'google-play/tablet', 1920, 1080, 'google-play', True, 0, 0),
     ]
@@ -183,7 +190,7 @@ def main():
             result = {'version':1,'created_at':timestamp,'generator':'scripts/store/compose.py + UI Design Crafter',
                 'target':{'platform':platform,'device_group':raw_name,'width':w,'height':h,
                     'orientation':'landscape' if tablet else 'portrait','locale':locale,
-                    'source_url':APPLE if platform=='app-store' else GOOGLE,'last_checked':'2026-11-11'},
+                    'source_url':APPLE if platform=='app-store' else GOOGLE,'last_checked':'2026-11-16'},
                 'outputs':output_rows}
             (out/'manifest.store.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
             print(f'Prepared {len(output_rows)} {raw_name} {locale} compositions')
